@@ -1,0 +1,119 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Không dùng android-actions/setup-android@v3 (dễ lỗi trên runner mới).
+      # Gọi trực tiếp sdkmanager để cài đúng platforms;android-37.0 và build-tools;37.0.0.
+      - name: Cài đặt Android SDK (platforms;android-37.0 & build-tools;37.0.0)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          mkdir -p "$SDK_ROOT"
+
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
+            "$(command -v sdkmanager 2>/dev/null || true)"; do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Không tìm thấy sdkmanager, đang tải Android command-line tools..."
+            TMP_DIR="$RUNNER_TEMP/android-cmdline-tools"
+            mkdir -p "$TMP_DIR" "$SDK_ROOT/cmdline-tools"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o "$TMP_DIR/tools.zip"
+            unzip -q "$TMP_DIR/tools.zip" -d "$TMP_DIR"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_DIR/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
+          echo "Dùng sdkmanager tại: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0"
+
+          echo "sdk.dir=$SDK_ROOT" > android/local.properties
+          ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
+
+      - name: Bộ nhớ đệm Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # Ưu tiên ./gradlew nếu repo có đủ wrapper, ngược lại dự phòng bằng Gradle 9.3.1.
+      - name: Chuẩn bị Gradle (dự phòng Gradle 9.3.1)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "android/gradlew" ] && [ -f "android/gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x android/gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Sử dụng Gradle wrapper sẵn có trong android/gradlew"
+          else
+            GRADLE_VERSION="9.3.1"
+            GRADLE_DIR="$RUNNER_TEMP/gradle-${GRADLE_VERSION}"
+            if [ ! -x "$GRADLE_DIR/bin/gradle" ]; then
+              echo "Không thấy gradle-wrapper.jar, đang tải dự phòng Gradle ${GRADLE_VERSION}..."
+              curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$RUNNER_TEMP/gradle-${GRADLE_VERSION}.zip"
+              unzip -q "$RUNNER_TEMP/gradle-${GRADLE_VERSION}.zip" -d "$RUNNER_TEMP"
+            fi
+            echo "$GRADLE_DIR/bin" >> "$GITHUB_PATH"
+            echo "GRADLE_CMD=$GRADLE_DIR/bin/gradle" >> "$GITHUB_ENV"
+            "$GRADLE_DIR/bin/gradle" --version
+          fi
+
+      - name: Biên dịch file APK (Debug)
+        working-directory: android
+        run: "$GRADLE_CMD" assembleDebug --no-daemon --stacktrace
+
+      - name: Tải lên file APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrinhXoaCache-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

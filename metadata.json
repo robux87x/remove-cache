@@ -1,0 +1,6 @@
+{
+  "name": "Trình xóa cache",
+  "description": "Ứng dụng đơn giản với một nút màu xanh lá giúp kiểm tra và xóa bộ nhớ đệm (cache) trình duyệt của trang web ngay lập tức.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

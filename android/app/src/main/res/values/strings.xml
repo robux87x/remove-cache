@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trình xóa cache</string>
+    <string name="button_clean">Xóa cache</string>
+    <string name="button_cleaning">Đang xóa</string>
+    <string name="button_clean_again">Xóa lại</string>
+    <string name="status_idle_title">Sẵn sàng xóa bộ nhớ đệm</string>
+    <string name="status_idle_detail">Chạm nút màu xanh lá để dọn cache của các ứng dụng trên máy.</string>
+    <string name="status_cleaning_title">Đang dọn bộ nhớ đệm…</string>
+    <string name="status_cleaning_detail">Vui lòng chờ hệ thống xử lý xong.</string>
+    <string name="status_done_freed">Đã giải phóng %1$s</string>
+    <string name="status_done_clean">Bộ nhớ đệm đã sạch</string>
+    <string name="status_done_time">%1$s · Hoàn tất lúc %2$s</string>
+    <string name="status_partial_freed">Đã dọn %1$s cache ứng dụng này</string>
+    <string name="status_restricted_title">Hệ thống giới hạn quyền</string>
+    <string name="open_storage_settings">Mở Bộ nhớ hệ thống</string>
+    <string name="storage_footer_info">Android %1$s · Bộ nhớ trống: %2$s</string>
+    <string name="cd_clean_button">Nút xóa bộ nhớ đệm</string>
+</resources>

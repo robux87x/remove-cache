@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="canvas">#F4F7F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#111C14</color>
+    <color name="muted">#526156</color>
+    <color name="line">#DCE5DD</color>
+    <color name="green_top">#22C55E</color>
+    <color name="green_mid">#16A34A</color>
+    <color name="green_deep">#15803D</color>
+    <color name="green_pressed">#14532D</color>
+    <color name="white">#FFFFFF</color>
+</resources>
